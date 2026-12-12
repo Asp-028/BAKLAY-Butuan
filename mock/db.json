@@ -3,7 +3,32 @@
     {
       "id": "1",
       "name": "Balangay Shrine Museum",
-      "location": "Butuan City"
+      "location": "Butuan City",
+      "category": "Heritage",
+      "description": "A museum showcasing Butuan's ancient Balangay boats and maritime heritage.",
+      "image": "",
+      "rating": 4.8,
+      "featured": true
+    },
+    {
+      "id": "2",
+      "name": "Bood Promontory Eco Park",
+      "location": "Butuan City",
+      "category": "Nature",
+      "description": "A historical and ecological park in Butuan City.",
+      "image": "",
+      "rating": 4.5,
+      "featured": true
+    },
+    {
+      "id": "3",
+      "name": "Butuan National Museum",
+      "location": "Butuan City",
+      "category": "Museum",
+      "description": "A museum featuring archaeological and cultural artifacts.",
+      "image": "",
+      "rating": 4.7,
+      "featured": false
     }
   ]
 }
