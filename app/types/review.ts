@@ -15,3 +15,9 @@ export interface CreateReviewPayload {
   rating: number
   comment: string
 }
+
+export interface SubmitReviewPayload {
+  destinationId: string
+  rating: number
+  comment: string
+}
