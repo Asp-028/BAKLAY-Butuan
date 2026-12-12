@@ -1,6 +1,8 @@
 import type {
+  AuthUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
   User
 } from '~/types/auth'
 
@@ -12,6 +14,87 @@ export function useAuthService() {
     return $fetch<User[]>('/users', {
       baseURL
     })
+  }
+
+  function toAuthUser(user: User): AuthUser {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      createdAt: user.createdAt
+    }
+  }
+
+  async function getProfile(userId: string) {
+    const normalizedUserId =
+      typeof userId === 'string' ? userId.trim() : ''
+
+    if (!normalizedUserId) {
+      throw new Error('A valid user ID is required.')
+    }
+
+    const user = await $fetch<User>(
+      `/users/${encodeURIComponent(normalizedUserId)}`,
+      {
+        baseURL
+      }
+    )
+
+    return toAuthUser(user)
+  }
+
+  async function updateProfile(
+    userId: string,
+    payload: UpdateProfilePayload
+  ) {
+    const normalizedUserId =
+      typeof userId === 'string' ? userId.trim() : ''
+    const name =
+      typeof payload.name === 'string'
+        ? payload.name.trim()
+        : ''
+    const email =
+      typeof payload.email === 'string'
+        ? payload.email.trim().toLowerCase()
+        : ''
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+    if (!normalizedUserId) {
+      throw new Error('A valid user ID is required.')
+    }
+
+    if (!name || !email) {
+      throw new Error('Name and email are required.')
+    }
+
+    if (!emailPattern.test(email)) {
+      throw new Error('Please enter a valid email address.')
+    }
+
+    const users = await getUsers()
+    const existingUser = users.find(
+      user =>
+        user.id !== normalizedUserId &&
+        user.email.toLowerCase() === email
+    )
+
+    if (existingUser) {
+      throw new Error('An account with this email already exists.')
+    }
+
+    const user = await $fetch<User>(
+      `/users/${encodeURIComponent(normalizedUserId)}`,
+      {
+        baseURL,
+        method: 'PATCH',
+        body: {
+          name,
+          email
+        }
+      }
+    )
+
+    return toAuthUser(user)
   }
 
   async function login(payload: LoginPayload) {
@@ -102,6 +185,8 @@ export function useAuthService() {
   return {
     getUsers,
     login,
-    register
+    register,
+    getProfile,
+    updateProfile
   }
 }
