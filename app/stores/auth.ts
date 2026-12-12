@@ -4,11 +4,12 @@ import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
   User
 } from '~/types/auth'
 import { useAuthService } from '~/services/auth.service'
 
-function toAuthUser(user: User): AuthUser {
+function toAuthUser(user: User | AuthUser): AuthUser {
   return {
     id: user.id,
     name: user.name,
@@ -90,6 +91,86 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function fetchProfile() {
+    if (loading.value) return null
+
+    const userId = currentUser.value?.id
+    if (!userId) {
+      error.value = 'You must be logged in to access your profile.'
+      return null
+    }
+
+    const requestId = ++authRequestId
+    loading.value = true
+    error.value = null
+
+    try {
+      const user = await service.getProfile(userId)
+
+      if (
+        requestId !== authRequestId ||
+        currentUser.value?.id !== userId
+      ) {
+        return null
+      }
+
+      currentUser.value = toAuthUser(user)
+      return currentUser.value
+    } catch (profileError) {
+      if (requestId !== authRequestId) return null
+
+      error.value =
+        profileError instanceof Error
+          ? profileError.message
+          : 'Failed to retrieve profile.'
+      return null
+    } finally {
+      if (requestId === authRequestId) {
+        loading.value = false
+      }
+    }
+  }
+
+  async function updateProfile(payload: UpdateProfilePayload) {
+    if (loading.value) return null
+
+    const userId = currentUser.value?.id
+    if (!userId) {
+      error.value = 'You must be logged in to access your profile.'
+      return null
+    }
+
+    const requestId = ++authRequestId
+    loading.value = true
+    error.value = null
+
+    try {
+      const user = await service.updateProfile(userId, payload)
+
+      if (
+        requestId !== authRequestId ||
+        currentUser.value?.id !== userId
+      ) {
+        return null
+      }
+
+      currentUser.value = toAuthUser(user)
+      return currentUser.value
+    } catch (profileError) {
+      if (requestId !== authRequestId) return null
+
+      error.value =
+        profileError instanceof Error
+          ? profileError.message
+          : 'Failed to update profile.'
+      return null
+    } finally {
+      if (requestId === authRequestId) {
+        loading.value = false
+      }
+    }
+  }
+
   function logout() {
     authRequestId++
     currentUser.value = null
@@ -104,6 +185,8 @@ export const useAuthStore = defineStore('auth', () => {
     error,
     login,
     register,
+    fetchProfile,
+    updateProfile,
     logout
   }
 })
