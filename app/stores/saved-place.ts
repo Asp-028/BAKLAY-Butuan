@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { SavedPlace } from '~/types/saved-place'
 import { useSavedPlaceService } from '~/services/saved-place.service'
 import { useDestinationService } from '~/services/destination.service'
@@ -13,36 +13,64 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
   const savedPlaces = ref<SavedPlace[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
+  let requestVersion = 0
+
+  watch(
+    () => authStore.currentUser?.id,
+    () => {
+      requestVersion++
+      savedPlaces.value = []
+      error.value = null
+      loading.value = false
+    },
+    { flush: 'sync' }
+  )
 
   async function fetchSavedPlaces() {
-    if (loading.value) return
+    const userId = authStore.currentUser?.id
 
-    loading.value = true
-    error.value = null
-
-    try {
-      savedPlaces.value = await service.getSavedPlaces()
-    } catch {
-      error.value = 'Failed to load saved places.'
-    } finally {
-      loading.value = false
+    if (!userId) {
+      error.value = 'Please log in to view saved places.'
+      savedPlaces.value = []
+      return
     }
+
+    await fetchSavedPlacesByUserId(userId)
   }
 
   async function fetchSavedPlacesByUserId(userId: string) {
+    if (
+      !authStore.currentUser?.id ||
+      authStore.currentUser.id !== userId
+    ) {
+      error.value =
+        'You can only access your own saved places.'
+      savedPlaces.value = []
+      return
+    }
+
     if (loading.value) return
 
+    const version = requestVersion
     loading.value = true
     error.value = null
     savedPlaces.value = []
 
     try {
-      savedPlaces.value =
+      const places =
         await service.getSavedPlacesByUserId(userId)
+
+      if (version === requestVersion) {
+        savedPlaces.value = places
+      }
     } catch {
-      error.value = 'Failed to load saved places.'
+      if (version === requestVersion) {
+        error.value = 'Failed to load saved places.'
+      }
     } finally {
-      loading.value = false
+      if (version === requestVersion) {
+        loading.value = false
+      }
     }
   }
 
@@ -69,6 +97,7 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
   async function savePlace(destinationId: string) {
     if (loading.value) return null
 
+    const version = requestVersion
     loading.value = true
     error.value = null
 
@@ -88,6 +117,13 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
       const userPlaces =
         await service.getSavedPlacesByUserId(userId)
 
+      if (
+        version !== requestVersion ||
+        authStore.currentUser?.id !== userId
+      ) {
+        return null
+      }
+
       savedPlaces.value = userPlaces
 
       const existingPlace = userPlaces.find(
@@ -100,25 +136,47 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
 
       await destinationService.getDestinationById(destinationId)
 
+      if (
+        version !== requestVersion ||
+        authStore.currentUser?.id !== userId
+      ) {
+        return null
+      }
+
       const savedPlace = await service.savePlace({
         destinationId,
         userId
       })
 
+      if (
+        version !== requestVersion ||
+        authStore.currentUser?.id !== userId
+      ) {
+        return null
+      }
+
       savedPlaces.value.push(savedPlace)
 
       return savedPlace
     } catch {
-      error.value = 'Failed to save place.'
+      if (
+        version === requestVersion &&
+        authStore.currentUser?.id
+      ) {
+        error.value = 'Failed to save place.'
+      }
       return null
     } finally {
-      loading.value = false
+      if (version === requestVersion) {
+        loading.value = false
+      }
     }
   }
 
   async function unsavePlace(destinationId: string) {
     if (loading.value) return false
 
+    const version = requestVersion
     loading.value = true
     error.value = null
 
@@ -133,6 +191,13 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
       const userPlaces =
         await service.getSavedPlacesByUserId(userId)
 
+      if (
+        version !== requestVersion ||
+        authStore.currentUser?.id !== userId
+      ) {
+        return false
+      }
+
       savedPlaces.value = userPlaces
 
       const savedPlace = userPlaces.find(
@@ -145,16 +210,30 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
 
       await service.unsavePlace(savedPlace.id)
 
+      if (
+        version !== requestVersion ||
+        authStore.currentUser?.id !== userId
+      ) {
+        return false
+      }
+
       savedPlaces.value = savedPlaces.value.filter(
         place => place.id !== savedPlace.id
       )
 
       return true
     } catch {
-      error.value = 'Failed to remove saved place.'
+      if (
+        version === requestVersion &&
+        authStore.currentUser?.id
+      ) {
+        error.value = 'Failed to remove saved place.'
+      }
       return false
     } finally {
-      loading.value = false
+      if (version === requestVersion) {
+        loading.value = false
+      }
     }
   }
 

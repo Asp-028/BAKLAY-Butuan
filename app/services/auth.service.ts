@@ -15,12 +15,25 @@ export function useAuthService() {
   }
 
   async function login(payload: LoginPayload) {
-    const email = payload.email.trim().toLowerCase()
+    const email =
+      typeof payload.email === 'string'
+        ? payload.email.trim().toLowerCase()
+        : ''
+    const password = payload.password
+
+    if (
+      !email ||
+      typeof password !== 'string' ||
+      password.trim().length === 0
+    ) {
+      throw new Error('Email and password are required.')
+    }
+
     const users = await getUsers()
     const user = users.find(
       currentUser =>
         currentUser.email.toLowerCase() === email &&
-        currentUser.password === payload.password
+        currentUser.password === password
     )
 
     if (!user) {
@@ -31,11 +44,38 @@ export function useAuthService() {
   }
 
   async function register(payload: RegisterPayload) {
-    const name = payload.name.trim()
-    const email = payload.email.trim().toLowerCase()
+    const name =
+      typeof payload.name === 'string'
+        ? payload.name.trim()
+        : ''
+    const email =
+      typeof payload.email === 'string'
+        ? payload.email.trim().toLowerCase()
+        : ''
+    const password = payload.password
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-    if (!name || !email || !payload.password) {
+    if (
+      !name ||
+      !email ||
+      typeof password !== 'string' ||
+      !password
+    ) {
       throw new Error('Name, email, and password are required.')
+    }
+
+    if (!emailPattern.test(email)) {
+      throw new Error('Please enter a valid email address.')
+    }
+
+    if (password.trim().length === 0) {
+      throw new Error('Password cannot be only whitespace.')
+    }
+
+    if (password.length < 8) {
+      throw new Error(
+        'Password must be at least 8 characters long.'
+      )
     }
 
     const users = await getUsers()
@@ -53,7 +93,7 @@ export function useAuthService() {
       body: {
         name,
         email,
-        password: payload.password,
+        password,
         createdAt: new Date().toISOString()
       }
     })
