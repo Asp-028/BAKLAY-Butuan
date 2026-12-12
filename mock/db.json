@@ -31,6 +31,15 @@
       "featured": false
     }
   ],
+  "users": [
+    {
+      "id": "1",
+      "name": "Sample User",
+      "email": "sample@example.com",
+      "password": "password123",
+      "createdAt": "2026-12-12T08:00:00Z"
+    }
+  ],
   "reviews": [
   {
     "id": "1",
