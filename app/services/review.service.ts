@@ -1,4 +1,7 @@
-import type { Review } from '~/types/review'
+import type {
+  CreateReviewPayload,
+  Review
+} from '~/types/review'
 
 export function useReviewService() {
   const config = useRuntimeConfig()
@@ -26,9 +29,21 @@ export function useReviewService() {
     )
   }
 
+  function createReview(payload: CreateReviewPayload) {
+    return $fetch<Review>('/reviews', {
+      baseURL,
+      method: 'POST',
+      body: {
+        ...payload,
+        createdAt: new Date().toISOString()
+      }
+    })
+  }
+
   return {
     getReviews,
     getReviewById,
-    getReviewsByDestinationId
+    getReviewsByDestinationId,
+    createReview
   }
 }

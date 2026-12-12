@@ -38,37 +38,44 @@
       "email": "sample@example.com",
       "password": "password123",
       "createdAt": "2026-12-12T08:00:00Z"
+    },
+    {
+      "id": "2",
+      "name": "Sample Traveler",
+      "email": "traveler@example.com",
+      "password": "traveler123",
+      "createdAt": "2026-12-12T08:00:00Z"
     }
   ],
   "reviews": [
-  {
-    "id": "1",
-    "destinationId": "1",
-    "userId": "1",
-    "userName": "Sample User",
-    "rating": 5,
-    "comment": "A great place to learn about Butuan's history.",
-    "createdAt": "2026-12-12T08:00:00Z"
-  },
-  {
-    "id": "2",
-    "destinationId": "1",
-    "userId": "2",
-    "userName": "Sample Traveler",
-    "rating": 4,
-    "comment": "Very informative and worth visiting.",
-    "createdAt": "2026-12-12T09:00:00Z"
-  },
-  {
-    "id": "3",
-    "destinationId": "2",
-    "userId": "1",
-    "userName": "Sample User",
-    "rating": 5,
-    "comment": "Peaceful place with beautiful scenery.",
-    "createdAt": "2026-12-12T10:00:00Z"
-  }
-],
+    {
+      "id": "1",
+      "destinationId": "1",
+      "userId": "1",
+      "userName": "Sample User",
+      "rating": 5,
+      "comment": "A great place to learn about Butuan's history.",
+      "createdAt": "2026-12-12T08:00:00Z"
+    },
+    {
+      "id": "2",
+      "destinationId": "1",
+      "userId": "2",
+      "userName": "Sample Traveler",
+      "rating": 4,
+      "comment": "Very informative and worth visiting.",
+      "createdAt": "2026-12-12T09:00:00Z"
+    },
+    {
+      "id": "3",
+      "destinationId": "2",
+      "userId": "1",
+      "userName": "Sample User",
+      "rating": 5,
+      "comment": "Peaceful place with beautiful scenery.",
+      "createdAt": "2026-12-12T10:00:00Z"
+    }
+  ],
   "savedPlaces": [
     {
       "id": "1",
@@ -82,5 +89,6 @@
       "destinationId": "2",
       "createdAt": "2026-12-12T09:00:00Z"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
