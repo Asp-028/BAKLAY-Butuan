@@ -3,10 +3,12 @@ import { ref } from 'vue'
 import type { SavedPlace } from '~/types/saved-place'
 import { useSavedPlaceService } from '~/services/saved-place.service'
 import { useDestinationService } from '~/services/destination.service'
+import { useAuthStore } from '~/stores/auth'
 
 export const useSavedPlaceStore = defineStore('saved-place', () => {
   const service = useSavedPlaceService()
   const destinationService = useDestinationService()
+  const authStore = useAuthStore()
 
   const savedPlaces = ref<SavedPlace[]>([])
   const loading = ref(false)
@@ -44,26 +46,42 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
     }
   }
 
-  function isSaved(destinationId: string, userId: string) {
+  async function fetchCurrentUserSavedPlaces() {
+    const userId = authStore.currentUser?.id
+
+    if (!userId) {
+      error.value = 'Please log in to view saved places.'
+      savedPlaces.value = []
+      return
+    }
+
+    await fetchSavedPlacesByUserId(userId)
+  }
+
+  function isSaved(destinationId: string) {
     return savedPlaces.value.some(
       place =>
         place.destinationId === destinationId &&
-        place.userId === userId
+        place.userId === authStore.currentUser?.id
     )
   }
 
-  async function savePlace(
-    destinationId: string,
-    userId: string
-  ) {
+  async function savePlace(destinationId: string) {
     if (loading.value) return null
 
     loading.value = true
     error.value = null
 
     try {
-      if (!destinationId.trim() || !userId.trim()) {
-        error.value = 'Destination and user IDs are required.'
+      const userId = authStore.currentUser?.id
+
+      if (!destinationId.trim()) {
+        error.value = 'A destination ID is required.'
+        return null
+      }
+
+      if (!userId) {
+        error.value = 'Please log in to save places.'
         return null
       }
 
@@ -98,16 +116,20 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
     }
   }
 
-  async function unsavePlace(
-    destinationId: string,
-    userId: string
-  ) {
+  async function unsavePlace(destinationId: string) {
     if (loading.value) return false
 
     loading.value = true
     error.value = null
 
     try {
+      const userId = authStore.currentUser?.id
+
+      if (!userId) {
+        error.value = 'Please log in to remove saved places.'
+        return false
+      }
+
       const userPlaces =
         await service.getSavedPlacesByUserId(userId)
 
@@ -142,6 +164,7 @@ export const useSavedPlaceStore = defineStore('saved-place', () => {
     error,
     fetchSavedPlaces,
     fetchSavedPlacesByUserId,
+    fetchCurrentUserSavedPlaces,
     isSaved,
     savePlace,
     unsavePlace
