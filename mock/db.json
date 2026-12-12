@@ -59,5 +59,19 @@
     "comment": "Peaceful place with beautiful scenery.",
     "createdAt": "2026-12-12T10:00:00Z"
   }
-]
+],
+  "savedPlaces": [
+    {
+      "id": "1",
+      "userId": "1",
+      "destinationId": "1",
+      "createdAt": "2026-12-12T08:00:00Z"
+    },
+    {
+      "id": "2",
+      "userId": "1",
+      "destinationId": "2",
+      "createdAt": "2026-12-12T09:00:00Z"
+    }
+  ]
 }
