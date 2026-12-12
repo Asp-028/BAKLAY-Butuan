@@ -27,51 +27,74 @@ export const useAuthStore = defineStore('auth', () => {
   })
   const loading = ref(false)
   const error = ref<string | null>(null)
+  let authRequestId = 0
   const isAuthenticated = computed(
     () => currentUser.value !== null
   )
 
   async function login(payload: LoginPayload) {
+    if (loading.value) return null
+
+    const requestId = ++authRequestId
     loading.value = true
     error.value = null
 
     try {
       const user = await service.login(payload)
+
+      if (requestId !== authRequestId) return null
+
       currentUser.value = toAuthUser(user)
       return currentUser.value
     } catch (loginError) {
+      if (requestId !== authRequestId) return null
+
       error.value =
         loginError instanceof Error
           ? loginError.message
           : 'Failed to log in.'
       return null
     } finally {
-      loading.value = false
+      if (requestId === authRequestId) {
+        loading.value = false
+      }
     }
   }
 
   async function register(payload: RegisterPayload) {
+    if (loading.value) return null
+
+    const requestId = ++authRequestId
     loading.value = true
     error.value = null
 
     try {
       const user = await service.register(payload)
+
+      if (requestId !== authRequestId) return null
+
       currentUser.value = toAuthUser(user)
       return currentUser.value
     } catch (registrationError) {
+      if (requestId !== authRequestId) return null
+
       error.value =
         registrationError instanceof Error
           ? registrationError.message
           : 'Failed to register.'
       return null
     } finally {
-      loading.value = false
+      if (requestId === authRequestId) {
+        loading.value = false
+      }
     }
   }
 
   function logout() {
+    authRequestId++
     currentUser.value = null
     error.value = null
+    loading.value = false
   }
 
   return {
