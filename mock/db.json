@@ -30,5 +30,34 @@
       "rating": 4.7,
       "featured": false
     }
-  ]
+  ],
+  "reviews": [
+  {
+    "id": "1",
+    "destinationId": "1",
+    "userId": "1",
+    "userName": "Sample User",
+    "rating": 5,
+    "comment": "A great place to learn about Butuan's history.",
+    "createdAt": "2026-12-12T08:00:00Z"
+  },
+  {
+    "id": "2",
+    "destinationId": "1",
+    "userId": "2",
+    "userName": "Sample Traveler",
+    "rating": 4,
+    "comment": "Very informative and worth visiting.",
+    "createdAt": "2026-12-12T09:00:00Z"
+  },
+  {
+    "id": "3",
+    "destinationId": "2",
+    "userId": "1",
+    "userName": "Sample User",
+    "rating": 5,
+    "comment": "Peaceful place with beautiful scenery.",
+    "createdAt": "2026-12-12T10:00:00Z"
+  }
+]
 }
