@@ -11,47 +11,86 @@ export const useDestinationStore = defineStore('destination', () => {
   const selectedDestination = ref<Destination | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  let destinationsRequestVersion = 0
+  let featuredRequestVersion = 0
+  let selectedRequestVersion = 0
+  let pendingRequestCount = 0
 
-  async function fetchDestinations() {
+  function beginRequest() {
+    pendingRequestCount++
     loading.value = true
     error.value = null
+  }
+
+  function finishRequest() {
+    pendingRequestCount = Math.max(
+      0,
+      pendingRequestCount - 1
+    )
+    loading.value = pendingRequestCount > 0
+  }
+
+  async function fetchDestinations() {
+    const requestVersion = ++destinationsRequestVersion
+    beginRequest()
 
     try {
-      destinations.value = await service.getDestinations()
+      const fetchedDestinations =
+        await service.getDestinations()
+
+      if (requestVersion === destinationsRequestVersion) {
+        destinations.value = fetchedDestinations
+      }
     } catch {
-      error.value = 'Failed to load destinations.'
+      if (requestVersion === destinationsRequestVersion) {
+        destinations.value = []
+        error.value = 'Failed to load destinations.'
+      }
     } finally {
-      loading.value = false
+      finishRequest()
     }
   }
 
   async function fetchFeaturedDestinations() {
-    loading.value = true
-    error.value = null
+    const requestVersion = ++featuredRequestVersion
+    beginRequest()
 
     try {
-      featuredDestinations.value =
+      const fetchedDestinations =
         await service.getFeaturedDestinations()
+
+      if (requestVersion === featuredRequestVersion) {
+        featuredDestinations.value = fetchedDestinations
+      }
     } catch {
-      featuredDestinations.value = []
-      error.value = 'Failed to load featured destinations.'
+      if (requestVersion === featuredRequestVersion) {
+        featuredDestinations.value = []
+        error.value =
+          'Failed to load featured destinations.'
+      }
     } finally {
-      loading.value = false
+      finishRequest()
     }
   }
 
   async function fetchDestinationById(id: string) {
-    loading.value = true
-    error.value = null
+    const requestVersion = ++selectedRequestVersion
+    beginRequest()
     selectedDestination.value = null
 
     try {
-      selectedDestination.value =
+      const fetchedDestination =
         await service.getDestinationById(id)
+
+      if (requestVersion === selectedRequestVersion) {
+        selectedDestination.value = fetchedDestination
+      }
     } catch {
-      error.value = 'Failed to load destination details.'
+      if (requestVersion === selectedRequestVersion) {
+        error.value = 'Failed to load destination details.'
+      }
     } finally {
-      loading.value = false
+      finishRequest()
     }
   }
 
