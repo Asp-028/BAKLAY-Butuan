@@ -18,20 +18,84 @@ export const useReviewStore = defineStore('review', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
   let activeDestinationId: string | null = null
+  let collectionRequestVersion = 0
+  let selectedRequestVersion = 0
   let submissionRequestVersion = 0
   let submissionInProgress = false
+  let pendingRetrievalCount = 0
+
+  function beginRetrieval() {
+    pendingRetrievalCount++
+    loading.value = true
+    error.value = null
+  }
+
+  function finishRetrieval() {
+    pendingRetrievalCount = Math.max(
+      0,
+      pendingRetrievalCount - 1
+    )
+    loading.value =
+      pendingRetrievalCount > 0 || submissionInProgress
+  }
+
+  function getErrorStatus(error: unknown) {
+    if (!error || typeof error !== 'object') {
+      return null
+    }
+
+    const candidate = error as {
+      statusCode?: unknown
+      status?: unknown
+      response?: {
+        status?: unknown
+      }
+    }
+
+    if (typeof candidate.statusCode === 'number') {
+      return candidate.statusCode
+    }
+
+    if (typeof candidate.status === 'number') {
+      return candidate.status
+    }
+
+    if (
+      candidate.response &&
+      typeof candidate.response.status === 'number'
+    ) {
+      return candidate.response.status
+    }
+
+    return null
+  }
+
+  function getSubmissionErrorMessage(error: unknown) {
+    if (getErrorStatus(error) === 404) {
+      return 'Destination not found.'
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === 'A valid destination ID is required.'
+    ) {
+      return error.message
+    }
+
+    return 'Failed to submit review.'
+  }
 
   watch(
-    () => [
-      authStore.currentUser?.id,
-      authStore.currentUser?.name
+    [
+      () => authStore.currentUser?.id,
+      () => authStore.currentUser?.name
     ],
     () => {
       submissionRequestVersion++
 
       if (submissionInProgress) {
         submissionInProgress = false
-        loading.value = false
+        loading.value = pendingRetrievalCount > 0
       }
     },
     { flush: 'sync' }
@@ -40,33 +104,45 @@ export const useReviewStore = defineStore('review', () => {
   async function fetchReviews() {
     if (submissionInProgress) return
 
+    const requestVersion = ++collectionRequestVersion
     activeDestinationId = null
-    loading.value = true
-    error.value = null
+    beginRetrieval()
 
     try {
-      reviews.value = await service.getReviews()
+      const fetchedReviews = await service.getReviews()
+
+      if (requestVersion === collectionRequestVersion) {
+        reviews.value = fetchedReviews
+      }
     } catch {
-      reviews.value = []
-      error.value = 'Failed to load reviews.'
+      if (requestVersion === collectionRequestVersion) {
+        reviews.value = []
+        error.value = 'Failed to load reviews.'
+      }
     } finally {
-      loading.value = false
+      finishRetrieval()
     }
   }
 
   async function fetchReviewById(id: string) {
     if (submissionInProgress) return
 
-    loading.value = true
-    error.value = null
+    const requestVersion = ++selectedRequestVersion
+    beginRetrieval()
     selectedReview.value = null
 
     try {
-      selectedReview.value = await service.getReviewById(id)
+      const fetchedReview = await service.getReviewById(id)
+
+      if (requestVersion === selectedRequestVersion) {
+        selectedReview.value = fetchedReview
+      }
     } catch {
-      error.value = 'Failed to load review details.'
+      if (requestVersion === selectedRequestVersion) {
+        error.value = 'Failed to load review details.'
+      }
     } finally {
-      loading.value = false
+      finishRetrieval()
     }
   }
 
@@ -75,18 +151,48 @@ export const useReviewStore = defineStore('review', () => {
   ) {
     if (submissionInProgress) return
 
-    activeDestinationId = destinationId
-    loading.value = true
-    error.value = null
+    const requestVersion = ++collectionRequestVersion
+    let normalizedDestinationId = ''
+
+    try {
+      normalizedDestinationId =
+        typeof destinationId === 'string'
+          ? destinationId.trim()
+          : ''
+
+      if (
+        !normalizedDestinationId ||
+        normalizedDestinationId === '.' ||
+        normalizedDestinationId === '..'
+      ) {
+        error.value = 'A valid destination ID is required.'
+        return
+      }
+    } catch {
+      error.value = 'A valid destination ID is required.'
+      return
+    }
+
+    activeDestinationId = normalizedDestinationId
+    beginRetrieval()
     reviews.value = []
 
     try {
-      reviews.value =
-        await service.getReviewsByDestinationId(destinationId)
+      const fetchedReviews =
+        await service.getReviewsByDestinationId(
+          normalizedDestinationId
+        )
+
+      if (requestVersion === collectionRequestVersion) {
+        reviews.value = fetchedReviews
+      }
     } catch {
-      error.value = 'Failed to load destination reviews.'
+      if (requestVersion === collectionRequestVersion) {
+        error.value =
+          'Failed to load destination reviews.'
+      }
     } finally {
-      loading.value = false
+      finishRetrieval()
     }
   }
 
@@ -186,14 +292,12 @@ export const useReviewStore = defineStore('review', () => {
       }
 
       error.value =
-        submissionError instanceof Error
-          ? submissionError.message
-          : 'Failed to submit review.'
+        getSubmissionErrorMessage(submissionError)
       return null
     } finally {
       if (requestVersion === submissionRequestVersion) {
         submissionInProgress = false
-        loading.value = false
+        loading.value = pendingRetrievalCount > 0
       }
     }
   }

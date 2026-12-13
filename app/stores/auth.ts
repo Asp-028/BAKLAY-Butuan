@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type {
   AuthUser,
   LoginPayload,
@@ -18,6 +18,47 @@ function toAuthUser(user: User | AuthUser): AuthUser {
   }
 }
 
+function isAuthUser(value: unknown): value is AuthUser {
+  if (!value || typeof value !== 'object') {
+    return false
+  }
+
+  const user = value as Record<string, unknown>
+
+  return (
+    typeof user.id === 'string' &&
+    user.id.trim().length > 0 &&
+    typeof user.name === 'string' &&
+    user.name.trim().length > 0 &&
+    typeof user.email === 'string' &&
+    user.email.trim().length > 0 &&
+    typeof user.createdAt === 'string' &&
+    user.createdAt.trim().length > 0
+  )
+}
+
+const knownAuthErrors = new Set([
+  'A valid user ID is required.',
+  'Name and email are required.',
+  'Please enter a valid email address.',
+  'An account with this email already exists.',
+  'Email and password are required.',
+  'Invalid email or password.',
+  'Name, email, and password are required.',
+  'Password cannot be only whitespace.',
+  'Password must be at least 8 characters long.'
+])
+
+function getAuthErrorMessage(
+  error: unknown,
+  fallback: string
+) {
+  return error instanceof Error &&
+    knownAuthErrors.has(error.message)
+    ? error.message
+    : fallback
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const service = useAuthService()
   const currentUser = useCookie<AuthUser | null>('auth-user', {
@@ -26,11 +67,22 @@ export const useAuthStore = defineStore('auth', () => {
     path: '/',
     sameSite: 'lax'
   })
+
+  watch(
+    currentUser,
+    value => {
+      if (value !== null && !isAuthUser(value)) {
+        currentUser.value = null
+      }
+    },
+    { immediate: true, flush: 'sync' }
+  )
+
   const loading = ref(false)
   const error = ref<string | null>(null)
   let authRequestId = 0
   const isAuthenticated = computed(
-    () => currentUser.value !== null
+    () => isAuthUser(currentUser.value)
   )
 
   async function login(payload: LoginPayload) {
@@ -50,10 +102,10 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (loginError) {
       if (requestId !== authRequestId) return null
 
-      error.value =
-        loginError instanceof Error
-          ? loginError.message
-          : 'Failed to log in.'
+      error.value = getAuthErrorMessage(
+        loginError,
+        'Failed to log in.'
+      )
       return null
     } finally {
       if (requestId === authRequestId) {
@@ -79,10 +131,10 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (registrationError) {
       if (requestId !== authRequestId) return null
 
-      error.value =
-        registrationError instanceof Error
-          ? registrationError.message
-          : 'Failed to register.'
+      error.value = getAuthErrorMessage(
+        registrationError,
+        'Failed to register.'
+      )
       return null
     } finally {
       if (requestId === authRequestId) {
@@ -119,10 +171,10 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (profileError) {
       if (requestId !== authRequestId) return null
 
-      error.value =
-        profileError instanceof Error
-          ? profileError.message
-          : 'Failed to retrieve profile.'
+      error.value = getAuthErrorMessage(
+        profileError,
+        'Failed to retrieve profile.'
+      )
       return null
     } finally {
       if (requestId === authRequestId) {
@@ -159,10 +211,10 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (profileError) {
       if (requestId !== authRequestId) return null
 
-      error.value =
-        profileError instanceof Error
-          ? profileError.message
-          : 'Failed to update profile.'
+      error.value = getAuthErrorMessage(
+        profileError,
+        'Failed to update profile.'
+      )
       return null
     } finally {
       if (requestId === authRequestId) {
