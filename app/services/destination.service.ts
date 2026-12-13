@@ -16,8 +16,20 @@ export function useDestinationService() {
     })
   }
 
+  function getFeaturedDestinations(): Promise<Destination[]> {
+    return $fetch<Destination[]>('/destinations', {
+      baseURL,
+      query: {
+        featured: true
+      }
+    }).then(destinations =>
+      destinations.filter(destination => destination.featured === true)
+    )
+  }
+
   return {
     getDestinations,
-    getDestinationById
+    getDestinationById,
+    getFeaturedDestinations
   }
 }

@@ -7,6 +7,7 @@ export const useDestinationStore = defineStore('destination', () => {
   const service = useDestinationService()
 
   const destinations = ref<Destination[]>([])
+  const featuredDestinations = ref<Destination[]>([])
   const selectedDestination = ref<Destination | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -19,6 +20,21 @@ export const useDestinationStore = defineStore('destination', () => {
       destinations.value = await service.getDestinations()
     } catch {
       error.value = 'Failed to load destinations.'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchFeaturedDestinations() {
+    loading.value = true
+    error.value = null
+
+    try {
+      featuredDestinations.value =
+        await service.getFeaturedDestinations()
+    } catch {
+      featuredDestinations.value = []
+      error.value = 'Failed to load featured destinations.'
     } finally {
       loading.value = false
     }
@@ -41,10 +57,12 @@ export const useDestinationStore = defineStore('destination', () => {
 
   return {
     destinations,
+    featuredDestinations,
     selectedDestination,
     loading,
     error,
     fetchDestinations,
+    fetchFeaturedDestinations,
     fetchDestinationById
   }
 })
